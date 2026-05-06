@@ -2,29 +2,42 @@
 {% block content %}
 
 <div class="route-detail">
+    {% if route.tags.all %}
+    <div class="tags-breadcrumbs">
+        🏷️ Теги:
+        {% for tag in route.tags.all %}
+            <a href="{{ tag.get_absolute_url }}" class="tag-link">{{ tag.tag }}</a>{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+    
     <h1>{{ route.name }}</h1>
-
+    
     {% if optimized %}
     <div class="optimize-badge">✨ Маршрут оптимизирован!</div>
     {% endif %}
-
+    
     <div class="info">
         <p><strong>🏁 Начало:</strong> {{ route.start_point }}</p>
         <p><strong>🏁 Конец:</strong> {{ route.end_point }}</p>
         <p><strong>📏 Расстояние:</strong> {{ route.distance_km }} км</p>
         <p><strong>⏱️ Время:</strong> {{ route.estimated_time_min }} мин</p>
+        <p><strong>⭐ Сложность:</strong> {{ route.difficulty }}/5</p>
+        <p><strong>📂 Категория:</strong> <a href="{{ route.cat.get_absolute_url }}">{{ route.cat.name }}</a></p>
+        <p><strong>📅 Создан:</strong> {{ route.time_create|date:"d.m.Y H:i" }}</p>
+        <p><strong>🔄 Обновлён:</strong> {{ route.time_update|date:"d.m.Y H:i" }}</p>
     </div>
-
+    
     <div class="info">
         <h3>🌍 Описание маршрута</h3>
         <p>{{ route.description|linebreaks }}</p>
     </div>
-
+    
     <div class="optimize-box">
         <p>🚀 Хотите оптимизировать этот маршрут?</p>
         <a href="{% url 'optimize_route' route.slug %}" class="btn">Оптимизировать</a>
     </div>
-
+    
     <div class="back-link">
         <a href="{% url 'home' %}">← На главную</a>
     </div>

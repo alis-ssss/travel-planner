@@ -1,0 +1,10 @@
+{% if tags %}
+    <li class="tags-header">
+        <p>🏷️ Теги:</p>
+    </li>
+    <ul class="tags-list">
+        {% for t in tags %}
+            <li><a href="{{ t.get_absolute_url }}">{{ t.tag }}</a></li>
+        {% endfor %}
+    </ul>
+{% endif %}

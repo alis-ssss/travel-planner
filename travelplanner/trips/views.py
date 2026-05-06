@@ -1,8 +1,7 @@
 from django.http import HttpResponse, HttpResponseNotFound
 from django.shortcuts import render, get_object_or_404, redirect
-from django.urls import reverse
 from django.db import models
-from .models import Route, Category, RouteCategory
+from .models import Route, Category, TagPost
 
 menu = [
     {'title': 'Главная', 'url_name': 'home'},
@@ -18,6 +17,7 @@ def index(request):
         'menu': menu,
         'routes': routes,
         'cat_selected': None,
+        'tag_selected': None,
     }
     return render(request, 'trips/index.html', context=data)
 
@@ -28,6 +28,7 @@ def routes_list(request):
         'menu': menu,
         'routes': routes,
         'cat_selected': None,
+        'tag_selected': None,
     }
     return render(request, 'trips/index.html', context=data)
 
@@ -37,29 +38,34 @@ def route_detail(request, route_slug):
         'title': route.name,
         'menu': menu,
         'route': route,
-        'cat_selected': None,
+        'cat_selected': route.cat.id if route.cat else None,
+        'tag_selected': None,
     }
     return render(request, 'trips/route_detail.html', context=data)
 
-def route_detail_by_id(request, route_id):
-    route = get_object_or_404(Route.published, id=route_id)
-    return redirect(route.get_absolute_url())
-
 def show_category(request, cat_slug):
     category = get_object_or_404(Category, slug=cat_slug)
-    route_categories = RouteCategory.objects.filter(category=category)
-    routes = [rc.route for rc in route_categories if rc.route.status == Route.Status.PUBLISHED]
+    routes = Route.published.filter(cat=category)
     data = {
-        'title': f'Маршруты: {category.name}',
+        'title': f'Категория: {category.name}',
         'menu': menu,
         'routes': routes,
         'cat_selected': category.id,
+        'tag_selected': None,
     }
     return render(request, 'trips/index.html', context=data)
 
-def show_category_by_id(request, cat_id):
-    category = get_object_or_404(Category, id=cat_id)
-    return redirect('category', cat_slug=category.slug)
+def show_tag_routes(request, tag_slug):
+    tag = get_object_or_404(TagPost, slug=tag_slug)
+    routes = tag.routes.filter(status=Route.Status.PUBLISHED)
+    data = {
+        'title': f'Тег: {tag.tag}',
+        'menu': menu,
+        'routes': routes,
+        'cat_selected': None,
+        'tag_selected': tag.id,
+    }
+    return render(request, 'trips/index.html', context=data)
 
 def optimize_route(request, route_slug):
     route = get_object_or_404(Route.published, slug=route_slug)
@@ -71,14 +77,16 @@ def optimize_route(request, route_slug):
         'end_point': route.end_point,
         'distance_km': round(route.distance_km * 0.9, 1),
         'estimated_time_min': int(route.estimated_time_min * 0.75),
-        'description': f"✨ Оптимизированная версия маршрута!\n\n{route.description}",
+        'description': f"✨ Оптимизированная версия маршрута! Время сокращено на 25%, расстояние уменьшено на 10%.\n\n{route.description}",
+        'cat': route.cat,
         'is_optimized': True,
     }
     data = {
         'title': f'Оптимизация: {route.name}',
         'menu': menu,
         'route': optimized_route,
-        'cat_selected': None,
+        'cat_selected': route.cat.id if route.cat else None,
+        'tag_selected': None,
         'optimized': True,
     }
     return render(request, 'trips/route_detail.html', context=data)
@@ -88,7 +96,9 @@ def search_routes(request):
     if query:
         routes = Route.published.filter(
             models.Q(name__icontains=query) |
-            models.Q(description__icontains=query)
+            models.Q(description__icontains=query) |
+            models.Q(start_point__icontains=query) |
+            models.Q(end_point__icontains=query)
         )
     else:
         routes = []
@@ -107,6 +117,7 @@ def about(request):
     total_routes = Route.published.count()
     total_distance = Route.published.aggregate(sum=models.Sum('distance_km'))['sum'] or 0
     categories_count = Category.objects.count()
+    tags_count = TagPost.objects.count()
     data = {
         'title': 'О сайте',
         'menu': menu,
@@ -114,8 +125,10 @@ def about(request):
             'routes': total_routes,
             'distance': total_distance,
             'categories': categories_count,
+            'tags': tags_count,
         },
         'cat_selected': None,
+        'tag_selected': None,
     }
     return render(request, 'trips/about.html', context=data)
 
@@ -124,6 +137,7 @@ def contact(request):
         'title': 'Контакты',
         'menu': menu,
         'cat_selected': None,
+        'tag_selected': None,
     }
     return render(request, 'trips/contact.html', context=data)
 
@@ -133,8 +147,3 @@ def page_not_found(request, exception):
     <p>Маршрут с таким адресом не существует.</p>
     <p><a href="/">Вернуться на главную</a></p>
     """)
-
-def optimize_route_by_id(request, route_id):
-    """Редирект с ID на slug для оптимизации"""
-    route = get_object_or_404(Route.published, id=route_id)
-    return redirect('optimize_route', route_slug=route.slug)

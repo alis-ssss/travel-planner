@@ -5,6 +5,34 @@ class PublishedManager(models.Manager):
     def get_queryset(self):
         return super().get_queryset().filter(status=Route.Status.PUBLISHED)
 
+class Category(models.Model):
+    name = models.CharField(max_length=100, db_index=True, verbose_name="Название категории")
+    slug = models.SlugField(max_length=255, unique=True, db_index=True, verbose_name="URL")
+    
+    def __str__(self):
+        return self.name
+    
+    def get_absolute_url(self):
+        return reverse('category', kwargs={'cat_slug': self.slug})
+    
+    class Meta:
+        verbose_name = "Категория"
+        verbose_name_plural = "Категории"
+
+class TagPost(models.Model):
+    tag = models.CharField(max_length=100, db_index=True, verbose_name="Тег")
+    slug = models.SlugField(max_length=255, unique=True, db_index=True, verbose_name="URL")
+    
+    def __str__(self):
+        return self.tag
+    
+    def get_absolute_url(self):
+        return reverse('tag', kwargs={'tag_slug': self.slug})
+    
+    class Meta:
+        verbose_name = "Тег"
+        verbose_name_plural = "Теги"
+
 class Route(models.Model):
     class Status(models.IntegerChoices):
         DRAFT = 0, 'Черновик'
@@ -31,6 +59,10 @@ class Route(models.Model):
     time_update = models.DateTimeField(auto_now=True, verbose_name="Время обновления")
     status = models.IntegerField(choices=Status.choices, default=Status.DRAFT, verbose_name="Статус")
     
+    cat = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='routes', verbose_name="Категория")
+    
+    tags = models.ManyToManyField(TagPost, related_name='routes', blank=True, verbose_name="Теги")
+    
     objects = models.Manager()
     published = PublishedManager()
     
@@ -48,27 +80,3 @@ class Route(models.Model):
     
     def get_absolute_url(self):
         return reverse('route_detail', kwargs={'route_slug': self.slug})
-
-class Category(models.Model):
-    name = models.CharField(max_length=100, verbose_name="Название категории")
-    slug = models.SlugField(max_length=100, unique=True, db_index=True, verbose_name="URL")
-    
-    class Meta:
-        verbose_name = "Категория"
-        verbose_name_plural = "Категории"
-    
-    def __str__(self):
-        return self.name
-    
-    def get_absolute_url(self):
-        return reverse('category', kwargs={'cat_slug': self.slug})
-
-class RouteCategory(models.Model):
-    route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name='categories')
-    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='routes')
-    
-    class Meta:
-        unique_together = ('route', 'category')
-    
-    def __str__(self):
-        return f"{self.route.name} - {self.category.name}"
