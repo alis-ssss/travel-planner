@@ -80,3 +80,19 @@ class Route(models.Model):
     
     def get_absolute_url(self):
         return reverse('route_detail', kwargs={'route_slug': self.slug})
+    
+class UploadedFile(models.Model):
+    file = models.FileField(upload_to='uploads/%Y/%m/%d/', verbose_name="Файл")
+    description = models.CharField(max_length=255, blank=True, verbose_name="Описание")
+    uploaded_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата загрузки")
+    
+    class Meta:
+        verbose_name = "Загруженный файл"
+        verbose_name_plural = "Загруженные файлы"
+        ordering = ['-uploaded_at']
+    
+    def __str__(self):
+        return self.file.name
+    
+    def filename(self):
+        return self.file.name.split('/')[-1]

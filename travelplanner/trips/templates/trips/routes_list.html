@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>{{ title }}</h1>
+
+{% if routes %}
+    <div class="routes-list">
+        {% for route in routes %}
+        <div class="route-card">
+            <div class="article-panel">
+                <p class="first">📂 Категория: {{ route.cat.name }}</p>
+                <p class="last">🕒 Обновлено: {{ route.time_update|date:"d.m.Y H:i" }}</p>
+            </div>
+            <h2>{{ route.name|capfirst }}</h2>
+            <div class="distance">📏 Расстояние: {{ route.distance_km }} км</div>
+            <div class="time">⏱️ Время: {{ route.estimated_time_min }} мин</div>
+            <div class="difficulty">⭐ Сложность: {{ route.difficulty }}/5</div>
+            <div class="description">
+                {{ route.description|truncatewords:30|linebreaks }}
+            </div>
+            {% if route.tags.all %}
+            <div class="tags">
+                🏷️ 
+                {% for tag in route.tags.all %}
+                <a href="{{ tag.get_absolute_url }}" class="tag-link">{{ tag.tag }}</a>{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if not forloop.last %}
+            <hr>
+            {% endif %}
+            <a href="{{ route.get_absolute_url }}" class="link">Подробнее →</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if routes.has_other_pages %}
+    <div class="pagination">
+        <div class="step-links">
+            {% if routes.has_previous %}
+                <a href="?page={{ routes.previous_page_number }}">← Назад</a>
+            {% endif %}
+            
+            <span class="current">
+                Страница {{ routes.number }} из {{ routes.paginator.num_pages }}
+            </span>
+            
+            {% if routes.has_next %}
+                <a href="?page={{ routes.next_page_number }}">Вперед →</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+{% else %}
+    <p class="empty-state">Маршрутов пока нет в этой категории.</p>
+{% endif %}
+
+{% endblock %}

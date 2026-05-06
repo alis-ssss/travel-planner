@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="search-form-full">
+    <form method="get" action="{% url 'search' %}">
+        <div class="search-fields">
+            <div class="search-group">
+                <label for="id_query">Поиск по названию или описанию</label>
+                <input type="text" name="query" id="id_query" value="{{ request.GET.query|default:'' }}" class="search-input" placeholder="Например: Байкал, горы, Крым...">
+            </div>
+            <div class="search-group">
+                <label>Расстояние (км)</label>
+                <div class="search-range">
+                    <input type="number" name="min_distance" value="{{ request.GET.min_distance|default:'' }}" placeholder="от" step="10" min="0">
+                    <span>—</span>
+                    <input type="number" name="max_distance" value="{{ request.GET.max_distance|default:'' }}" placeholder="до" step="10" min="0">
+                </div>
+            </div>
+            <div class="search-group">
+                <label for="id_route_type">Тип маршрута</label>
+                <select name="route_type" id="id_route_type" class="search-select">
+                    <option value="">Все типы</option>
+                    <option value="mountain" {% if request.GET.route_type == 'mountain' %}selected{% endif %}>🏔️ Горный</option>
+                    <option value="coastal" {% if request.GET.route_type == 'coastal' %}selected{% endif %}>🌊 Прибрежный</option>
+                    <option value="urban" {% if request.GET.route_type == 'urban' %}selected{% endif %}>🏙️ Городской</option>
+                    <option value="forest" {% if request.GET.route_type == 'forest' %}selected{% endif %}>🌲 Лесной</option>
+                    <option value="water" {% if request.GET.route_type == 'water' %}selected{% endif %}>💧 Водный</option>
+                </select>
+            </div>
+            <div class="search-group">
+                <label for="id_min_difficulty">Минимальная сложность</label>
+                <select name="min_difficulty" id="id_min_difficulty" class="search-select">
+                    <option value="">Любая</option>
+                    <option value="1" {% if request.GET.min_difficulty == '1' %}selected{% endif %}>⭐ 1 — Лёгкий</option>
+                    <option value="2" {% if request.GET.min_difficulty == '2' %}selected{% endif %}>⭐⭐ 2 — Средний</option>
+                    <option value="3" {% if request.GET.min_difficulty == '3' %}selected{% endif %}>⭐⭐⭐ 3 — Выше среднего</option>
+                    <option value="4" {% if request.GET.min_difficulty == '4' %}selected{% endif %}>⭐⭐⭐⭐ 4 — Сложный</option>
+                    <option value="5" {% if request.GET.min_difficulty == '5' %}selected{% endif %}>⭐⭐⭐⭐⭐ 5 — Экстрим</option>
+                </select>
+            </div>
+        </div>
+        <div class="search-actions">
+            <button type="submit" class="btn-search">Найти маршруты</button>
+            <a href="{% url 'search' %}" class="btn-reset">Сбросить фильтры</a>
+        </div>
+    </form>
+</div>
+
+<div class="search-results-header">
+    <h2>📋 Результаты поиска</h2>
+    <div class="search-results-count">
+        <span>{{ routes|length }}</span> маршрутов найдено
+    </div>
+</div>
+
+{% if routes %}
+    <div class="routes-list">
+        {% for route in routes %}
+        <div class="route-card">
+            <div class="article-panel">
+                <p class="first">📂 {{ route.cat.name }}</p>
+                <p class="last">🕒 {{ route.time_update|date:"d.m.Y" }}</p>
+            </div>
+            {% if route.photo %}
+            <div class="route-photo">
+                <img src="{{ route.photo.url }}" alt="{{ route.name }}">
+            </div>
+            {% endif %}
+            <h2>{{ route.name }}</h2>
+            <div class="distance">📏 {{ route.distance_km }} км</div>
+            <div class="time">⏱️ {{ route.estimated_time_min }} мин</div>
+            <div class="difficulty">⭐ Сложность: {{ route.difficulty }}/5</div>
+            <div class="description">{{ route.description|truncatewords:25|linebreaks }}</div>
+            <a href="{{ route.get_absolute_url }}" class="link">Подробнее →</a>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3>Ничего не найдено</h3>
+        <p>Попробуйте изменить параметры поиска или сбросить фильтры</p>
+        <a href="{% url 'home' %}" class="btn btn-primary">Вернуться на главную</a>
+    </div>
+{% endif %}
+
+{% endblock %}

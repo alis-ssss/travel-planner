@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block content %}
 
 <div class="route-detail">
@@ -12,6 +14,12 @@
     {% endif %}
     
     <h1>{{ route.name }}</h1>
+    
+    {% if route.photo and route.photo.url %}
+    <div class="route-photo-main">
+        <img src="{{ route.photo.url }}" alt="{{ route.name }}" class="detail-photo">
+    </div>
+    {% endif %}
     
     {% if optimized %}
     <div class="optimize-badge">✨ Маршрут оптимизирован!</div>

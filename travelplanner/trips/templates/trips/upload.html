@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+
+<div class="upload-section">
+    <h2>Загрузка нового файла</h2>
+    <form method="post" enctype="multipart/form-data" class="form-container upload-form">
+        {% csrf_token %}
+        
+        {% for field in form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+                <div class="form-error">{{ field.errors }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        
+        <button type="submit" class="btn btn-primary">📤 Загрузить</button>
+    </form>
+</div>
+
+<div class="files-section">
+    <h2>Последние загруженные файлы</h2>
+    {% if files %}
+        <ul class="files-list">
+        {% for file_item in files %}
+            <li>
+                <a href="{{ file_item.file.url }}" target="_blank">{{ file_item.filename }}</a>
+                {% if file_item.description %}
+                    <span class="file-desc">— {{ file_item.description }}</span>
+                {% endif %}
+                <span class="file-date">{{ file_item.uploaded_at|date:"d.m.Y H:i" }}</span>
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>Файлов пока нет</p>
+    {% endif %}
+</div>
+{% endblock %}

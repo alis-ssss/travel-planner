@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+
+<form method="post" enctype="multipart/form-data" class="form-container">
+    {% csrf_token %}
+    
+    {% if form.non_field_errors %}
+    <div class="form-error">
+        {% for error in form.non_field_errors %}
+            <p>{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    {% for field in form %}
+    <div class="form-group">
+        <label for="{{ field.id_for_label }}" class="form-label">
+            {{ field.label }}
+            {% if field.field.required %}<span class="required">*</span>{% endif %}
+        </label>
+        {{ field }}
+        {% if field.help_text %}
+            <div class="form-help">{{ field.help_text }}</div>
+        {% endif %}
+        {% if field.errors %}
+            <div class="form-error">
+                {% for error in field.errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary">➕ Добавить маршрут</button>
+        <a href="{% url 'home' %}" class="btn btn-secondary">Отмена</a>
+    </div>
+</form>
+{% endblock %}

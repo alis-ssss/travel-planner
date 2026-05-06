@@ -2,12 +2,14 @@
 {% load trips_tags %}
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title|default:"ТурПлан" }}</title>
     <link type="text/css" href="{% static 'trips/css/styles.css' %}" rel="stylesheet">
 </head>
+
 <body>
     <div class="wrapper">
         <header>
@@ -22,6 +24,7 @@
                     {% for m in menu %}
                     <li><a href="{% url m.url_name %}">{{ m.title }}</a></li>
                     {% endfor %}
+                    <li><a href="{% url 'search' %}" class="search-nav-link">🔍 Поиск</a></li>
                 </ul>
             </nav>
         </header>
@@ -30,9 +33,9 @@
             <aside class="sidebar">
                 <ul>
                     {% if cat_selected == None %}
-                        <li class="selected">Все категории</li>
+                    <li class="selected">Все категории</li>
                     {% else %}
-                        <li><a href="{% url 'home' %}">Все категории</a></li>
+                    <li><a href="{% url 'home' %}">Все категории</a></li>
                     {% endif %}
                     {% show_categories cat_selected %}
                     {% show_all_tags %}
@@ -50,4 +53,5 @@
         </footer>
     </div>
 </body>
+
 </html>
