@@ -1,5 +1,6 @@
 from django.db import models
 from django.urls import reverse
+from django.utils.text import slugify
 
 class PublishedManager(models.Manager):
     def get_queryset(self):
@@ -60,7 +61,6 @@ class Route(models.Model):
     status = models.IntegerField(choices=Status.choices, default=Status.DRAFT, verbose_name="Статус")
     
     cat = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='routes', verbose_name="Категория")
-    
     tags = models.ManyToManyField(TagPost, related_name='routes', blank=True, verbose_name="Теги")
     
     objects = models.Manager()

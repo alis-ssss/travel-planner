@@ -1,0 +1,94 @@
+:root {
+    --admin-primary: #1a1a2e;
+    --admin-secondary: #16213e;
+    --admin-accent: #0f3460;
+    --admin-success: #10b981;
+    --admin-warning: #f59e0b;
+    --admin-danger: #ef4444;
+}
+
+#header {
+    background: linear-gradient(135deg, var(--admin-primary) 0%, var(--admin-secondary) 100%);
+    color: white;
+}
+
+#header a:link,
+#header a:visited {
+    color: white;
+}
+
+#branding h1 {
+    color: white;
+    font-weight: 700;
+}
+
+.module h2, .module caption, .inline-group h2 {
+    background: linear-gradient(135deg, var(--admin-secondary) 0%, var(--admin-accent) 100%);
+}
+
+div.breadcrumbs {
+    background: var(--admin-secondary);
+    color: white;
+}
+
+div.breadcrumbs a {
+    color: #a0a0c0;
+}
+
+#user-tools a {
+    color: #a0a0c0;
+}
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+    background: var(--admin-primary);
+}
+
+.button:hover, input[type=submit]:hover, input[type=button]:hover, .submit-row input:hover, a.button:hover {
+    background: var(--admin-secondary);
+}
+
+.object-tools a:link, .object-tools a:visited {
+    background: var(--admin-accent);
+}
+
+.selector-chosen h2 {
+    background: var(--admin-secondary) !important;
+}
+
+.result-list a {
+    color: var(--admin-primary);
+}
+
+table thead th {
+    background: #f0f0f0;
+    color: var(--admin-primary);
+}
+
+tr:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.help, p.help {
+    color: #666;
+    font-size: 12px;
+}
+
+#content-related .module h2 {
+    background: var(--admin-secondary);
+}
+
+#changelist-filter h2 {
+    background: var(--admin-secondary);
+}
+
+#changelist-filter a:focus, #changelist-filter a:hover {
+    color: var(--admin-primary);
+}
+
+.submit-row input.default {
+    background: var(--admin-success);
+}
+
+.submit-row input.default:hover {
+    background: #0d9488;
+}
