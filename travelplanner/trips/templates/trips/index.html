@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>{{ title }}</h1>
+
+{% if routes %}
+    <div class="routes-list">
+        {% for route in routes %}
+        <div class="route-card">
+            <h2>{{ route.name|capfirst }}</h2>
+            <div class="distance">📏 Расстояние: {{ route.distance_km }} км</div>
+            <div class="time">⏱️ Время: {{ route.estimated_time_min }} мин</div>
+            <div class="description">
+                {{ route.description|truncatewords:30|linebreaks }}
+            </div>
+            {% if not forloop.last %}
+            <hr>
+            {% endif %}
+            <a href="{% url 'route_detail' route.id %}" class="link">Подробнее →</a>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>Маршрутов пока нет в этой категории.</p>
+{% endif %}
+
+{% endblock %}

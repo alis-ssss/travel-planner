@@ -1,0 +1,46 @@
+{% load static %}
+{% load trips_tags %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ title|default:"ТурПлан" }}</title>
+    <link type="text/css" href="{% static 'trips/css/styles.css' %}" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+</head>
+<body>
+    <div class="wrapper">
+        <header>
+            <div class="logo">
+                <a href="{% url 'home' %}">
+                    <h1>🗺️ ТурПлан</h1>
+                </a>
+                <p>Планируй. Путешествуй. Открывай.</p>
+            </div>
+            <nav>
+                <ul>
+                    {% for m in menu %}
+                    <li><a href="{% url m.url_name %}">{{ m.title }}</a></li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        </header>
+
+        <div class="main-container">
+            <aside class="sidebar">
+                {% show_categories cat_selected %}
+            </aside>
+
+            <main class="content">
+                {% block content %}
+                {% endblock %}
+            </main>
+        </div>
+
+        <footer>
+            <p>© {% now "Y" %} ТурПлан — Ваш персональный помощник в планировании путешествий</p>
+        </footer>
+    </div>
+</body>
+</html>
