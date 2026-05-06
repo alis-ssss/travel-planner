@@ -1,9 +1,24 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>{{ title|upper }}</h1>
+<h1>{{ title }}</h1>
 
 <p>ТурПлан — сервис для планирования туристических маршрутов с возможностью их оптимизации.</p>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.routes }}</div>
+        <div class="stat-label">опубликованных маршрутов</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.distance|floatformat:0 }}</div>
+        <div class="stat-label">километров маршрутов</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.categories }}</div>
+        <div class="stat-label">категорий маршрутов</div>
+    </div>
+</div>
 
 <h2>Возможности:</h2>
 <ul>
@@ -11,13 +26,7 @@
     <li>🗺️ Учёт расстояния и времени в пути</li>
     <li>⚡ Интерактивная оптимизация маршрута</li>
     <li>📊 Анализ загруженности дорог</li>
+    <li>🏔️ Категоризация по типам маршрутов</li>
 </ul>
-
-<h2>Как это работает?</h2>
-<p>Вы задаёте начальную и конечную точку, а система предлагает оптимальный маршрут с учётом различных параметров.</p>
-
-<h2>Контакты</h2>
-<p>Email: info@turplan.ru</p>
-<p>Телефон: +7 (123) 456-78-90</p>
 
 {% endblock %}

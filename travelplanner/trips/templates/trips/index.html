@@ -16,7 +16,7 @@
             {% if not forloop.last %}
             <hr>
             {% endif %}
-            <a href="{% url 'route_detail' route.id %}" class="link">Подробнее →</a>
+            <a href="{{ route.get_absolute_url }}" class="link">Подробнее →</a>
         </div>
         {% endfor %}
     </div>

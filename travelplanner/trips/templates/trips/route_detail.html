@@ -3,28 +3,28 @@
 
 <div class="route-detail">
     <h1>{{ route.name }}</h1>
-    
+
     {% if optimized %}
     <div class="optimize-badge">✨ Маршрут оптимизирован!</div>
     {% endif %}
-    
+
     <div class="info">
         <p><strong>🏁 Начало:</strong> {{ route.start_point }}</p>
         <p><strong>🏁 Конец:</strong> {{ route.end_point }}</p>
         <p><strong>📏 Расстояние:</strong> {{ route.distance_km }} км</p>
         <p><strong>⏱️ Время:</strong> {{ route.estimated_time_min }} мин</p>
     </div>
-    
+
     <div class="info">
         <h3>🌍 Описание маршрута</h3>
         <p>{{ route.description|linebreaks }}</p>
     </div>
-    
+
     <div class="optimize-box">
         <p>🚀 Хотите оптимизировать этот маршрут?</p>
-        <a href="{% url 'optimize_route' route.id %}" class="btn">Оптимизировать</a>
+        <a href="{% url 'optimize_route' route.slug %}" class="btn">Оптимизировать</a>
     </div>
-    
+
     <div class="back-link">
         <a href="{% url 'home' %}">← На главную</a>
     </div>
