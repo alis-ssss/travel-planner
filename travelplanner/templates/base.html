@@ -7,7 +7,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title|default:"ТурПлан" }}</title>
-    <link type="text/css" href="{% static 'trips/css/styles.css' %}" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{%static '/trips/css/styles.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 
