@@ -158,6 +158,7 @@
     {% endif %}
     
     <div class="info">
+        <p><strong>👤 Автор:</strong> {{ route.author.username|default:"неизвестен" }}</p>
         <p><strong>🏁 Начало:</strong> {{ route.start_point }}</p>
         <p><strong>🏁 Конец:</strong> {{ route.end_point }}</p>
         <p><strong>📏 Расстояние:</strong> {{ route.distance_km }} км</p>

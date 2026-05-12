@@ -5,14 +5,16 @@ from django.core.paginator import Paginator
 from .models import Route, Category, TagPost, UploadedFile
 from .forms import AddRouteForm, UploadFileForm, SearchForm
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 
 menu = [
     {'title': 'Главная', 'url_name': 'home'},
     {'title': 'Маршруты', 'url_name': 'routes_list'},
-    {'title': 'Добавить маршрут', 'url_name': 'add_route'},
     {'title': 'О сайте', 'url_name': 'about'},
     {'title': 'Контакты', 'url_name': 'contact'},
 ]
+
+
 
 def index(request):
     routes = Route.published.all()[:6]
@@ -148,14 +150,16 @@ def show_tag_routes(request, tag_slug):
     }
     return render(request, 'trips/routes_list.html', context=data)
 
+@login_required
 def add_route(request):
     if request.method == 'POST':
         form = AddRouteForm(request.POST, request.FILES)
         if form.is_valid():
-            route = form.save(commit=False)
+            route = form.save(commit=False)  
             route.status = Route.Status.PUBLISHED
+            route.author = request.user     
             route.save()
-            form.save_m2m()  
+            form.save_m2m()                 
             return redirect('route_detail', route_slug=route.slug)
     else:
         form = AddRouteForm()

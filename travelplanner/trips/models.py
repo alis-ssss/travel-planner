@@ -1,6 +1,7 @@
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+from django.conf import settings
 
 class PublishedManager(models.Manager):
     def get_queryset(self):
@@ -75,6 +76,14 @@ class Route(models.Model):
         verbose_name="Исходный маршрут"
     )
     is_optimized_copy = models.BooleanField(default=False, verbose_name="Оптимизированная копия")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Автор",
+        related_name='routes'
+    )
     
     def get_optimized_waypoints(self):
         if not self.waypoints:

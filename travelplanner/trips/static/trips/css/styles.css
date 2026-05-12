@@ -2239,3 +2239,20 @@ textarea.is-invalid:focus {
     color: #991b1b;
     border-left: 4px solid #ef4444;
 }
+
+.form-links {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border-light);
+}
+
+.form-links a {
+    color: var(--accent-primary);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.form-links a:hover {
+    text-decoration: underline;
+}

@@ -10,6 +10,7 @@
             <div class="article-panel">
                 <p class="first">📂 Категория: {{ route.cat.name }}</p>
                 <p class="last">🕒 Обновлено: {{ route.time_update|date:"d.m.Y H:i" }}</p>
+                <p class="last">👤 Автор: {{ route.author.username|default:"неизвестен" }}</p>
             </div>
             <h2>{{ route.name|capfirst }}</h2>
             <div class="distance">📏 Расстояние: {{ route.distance_km }} км</div>
