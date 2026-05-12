@@ -13,4 +13,6 @@ urlpatterns = [
     path('optimize/<slug:route_slug>/', views.optimize_route, name='optimize_route'),
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),
+    path('optimize/<slug:route_slug>/', views.optimize_route, name='optimize_route'),
+    path('optimize/save/<slug:original_slug>/', views.save_optimized_route, name='save_optimized_route'),
 ]

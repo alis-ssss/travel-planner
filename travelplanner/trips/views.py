@@ -4,12 +4,12 @@ from django.db import models
 from django.core.paginator import Paginator
 from .models import Route, Category, TagPost, UploadedFile
 from .forms import AddRouteForm, UploadFileForm, SearchForm
+from django.contrib import messages
 
 menu = [
     {'title': 'Главная', 'url_name': 'home'},
     {'title': 'Маршруты', 'url_name': 'routes_list'},
     {'title': 'Добавить маршрут', 'url_name': 'add_route'},
-    {'title': 'Поиск', 'url_name': 'search'},  
     {'title': 'О сайте', 'url_name': 'about'},
     {'title': 'Контакты', 'url_name': 'contact'},
 ]
@@ -27,10 +27,71 @@ def index(request):
     }
     return render(request, 'trips/index.html', context=data)
 
+def optimize_route(request, route_slug):
+    route = get_object_or_404(Route.published, slug=route_slug)
+    
+    optimized_waypoints = []
+    removed_points = []
+    
+    if route.waypoints:
+        for wp in route.waypoints:
+            should_keep = True
+            
+            if not wp.get('description') or len(wp.get('description', '')) < 20:
+                should_keep = False
+                removed_points.append(wp.get('name', 'Без названия'))
+            
+            if wp.get('stay_time', 60) < 30:
+                should_keep = False
+                if wp.get('name') not in removed_points:
+                    removed_points.append(wp.get('name', 'Без названия'))
+            
+            if should_keep:
+                wp_copy = wp.copy()
+                wp_copy['optimized'] = True
+                optimized_waypoints.append(wp_copy)
+    else:
+        optimized_waypoints = route.waypoints
+    
+    removed_count = len(route.waypoints) - len(optimized_waypoints) if route.waypoints else 0
+    reduction_factor = 1 - (removed_count * 0.1)
+    optimized_distance = round(route.distance_km * reduction_factor, 1)
+    optimized_time = int(route.estimated_time_min * reduction_factor)
+    
+    optimized_route = {
+        'id': route.id,
+        'name': f"{route.name} (оптимизированный)",
+        'slug': f"{route.slug}-optimized",
+        'start_point': route.start_point,
+        'end_point': route.end_point,
+        'distance_km': optimized_distance,
+        'estimated_time_min': optimized_time,
+        'difficulty': max(1, route.difficulty - 1),
+        'description': f"✨ Оптимизированная версия маршрута!\n\n" + 
+                       f"🗑️ Удалённые точки: {', '.join(removed_points) if removed_points else 'нет'}\n\n" +
+                       f"📊 Сохранено: {removed_count} остановок | " +
+                       f"Расстояние: -{round(route.distance_km - optimized_distance, 1)} км | " +
+                       f"Время: -{route.estimated_time_min - optimized_time} мин\n\n" +
+                       route.description,
+        'cat': route.cat,
+        'waypoints': optimized_waypoints,
+        'removed_points': removed_points,
+        'is_optimized': True,
+    }
+    
+    data = {
+        'title': f'Оптимизация: {route.name}',
+        'menu': menu,
+        'route': optimized_route,
+        'cat_selected': route.cat.id if route.cat else None,
+        'tag_selected': None,
+        'optimized': True,
+    }
+    return render(request, 'trips/route_detail.html', context=data)
+
 def routes_list(request):
     routes = Route.published.all()
     
-    # Пагинация
     paginator = Paginator(routes, 6)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -94,7 +155,7 @@ def add_route(request):
             route = form.save(commit=False)
             route.status = Route.Status.PUBLISHED
             route.save()
-            form.save_m2m()  # Сохраняем связи many-to-many (теги)
+            form.save_m2m()  
             return redirect('route_detail', route_slug=route.slug)
     else:
         form = AddRouteForm()
@@ -200,19 +261,75 @@ def contact(request):
 
 def optimize_route(request, route_slug):
     route = get_object_or_404(Route.published, slug=route_slug)
+    
+    optimized_waypoints = []
+    removed_points = []
+    
+    if route.waypoints:
+        for wp in route.waypoints:
+            should_keep = True
+            
+            if not wp.get('description') or len(wp.get('description', '')) < 20:
+                should_keep = False
+                removed_points.append(wp.get('name', 'Без названия'))
+            
+            if wp.get('stay_time', 60) < 30:
+                should_keep = False
+                if wp.get('name') not in removed_points:
+                    removed_points.append(wp.get('name', 'Без названия'))
+            
+            if should_keep:
+                wp_copy = wp.copy()
+                wp_copy['order'] = len(optimized_waypoints) + 1
+                optimized_waypoints.append(wp_copy)
+    
+    removed_count = len(route.waypoints) - len(optimized_waypoints) if route.waypoints else 0
+    reduction_factor = 1 - (removed_count * 0.1)
+    optimized_distance = round(route.distance_km * reduction_factor, 1)
+    optimized_time = int(route.estimated_time_min * reduction_factor)
+    
+    request.session['optimized_route'] = {
+        'name': f"{route.name} (оптимизированный)",
+        'slug': f"{route.slug}-optimized-{request.user.id if request.user.is_authenticated else 'temp'}",
+        'route_type': route.route_type,
+        'start_point': route.start_point,
+        'end_point': route.end_point,
+        'distance_km': optimized_distance,
+        'estimated_time_min': optimized_time,
+        'difficulty': max(1, route.difficulty - 1),
+        'description': f"✨ Оптимизированная версия маршрута!\n\n" + 
+                       f"🗑️ Удалённые точки: {', '.join(removed_points) if removed_points else 'нет'}\n\n" +
+                       f"📊 Сохранено: {removed_count} остановок | " +
+                       f"Расстояние: -{round(route.distance_km - optimized_distance, 1)} км | " +
+                       f"Время: -{route.estimated_time_min - optimized_time} мин\n\n" +
+                       route.description,
+        'cat_id': route.cat.id,
+        'waypoints': optimized_waypoints,
+        'removed_points': removed_points,
+        'original_route_id': route.id,
+    }
+    
     optimized_route = {
         'id': route.id,
         'name': f"{route.name} (оптимизированный)",
         'slug': f"{route.slug}-optimized",
         'start_point': route.start_point,
         'end_point': route.end_point,
-        'distance_km': round(route.distance_km * 0.9, 1),
-        'estimated_time_min': int(route.estimated_time_min * 0.75),
+        'distance_km': optimized_distance,
+        'estimated_time_min': optimized_time,
         'difficulty': max(1, route.difficulty - 1),
-        'description': f"✨ Оптимизированная версия маршрута! Время сокращено на 25%, расстояние уменьшено на 10%.\n\n{route.description}",
+        'description': f"✨ Оптимизированная версия маршрута!\n\n" + 
+                       f"🗑️ Удалённые точки: {', '.join(removed_points) if removed_points else 'нет'}\n\n" +
+                       f"📊 Сохранено: {removed_count} остановок | " +
+                       f"Расстояние: -{round(route.distance_km - optimized_distance, 1)} км | " +
+                       f"Время: -{route.estimated_time_min - optimized_time} мин\n\n" +
+                       route.description,
         'cat': route.cat,
+        'waypoints': optimized_waypoints,
+        'removed_points': removed_points,
         'is_optimized': True,
     }
+    
     data = {
         'title': f'Оптимизация: {route.name}',
         'menu': menu,
@@ -220,8 +337,50 @@ def optimize_route(request, route_slug):
         'cat_selected': route.cat.id if route.cat else None,
         'tag_selected': None,
         'optimized': True,
+        'can_save': True,  
     }
     return render(request, 'trips/route_detail.html', context=data)
+
+
+def save_optimized_route(request, original_slug):
+    """Сохраняет оптимизированный маршрут как новый маршрут"""
+    optimized_data = request.session.get('optimized_route')
+    
+    if not optimized_data:
+        messages.error(request, 'Нет данных для сохранения. Сначала выполните оптимизацию.')
+        return redirect('route_detail', route_slug=original_slug)
+    
+    slug = optimized_data['slug']
+    if Route.objects.filter(slug=slug).exists():
+        slug = f"{slug}-{Route.objects.count() + 1}"
+    
+    new_route = Route.objects.create(
+        name=optimized_data['name'],
+        slug=slug,
+        route_type=optimized_data['route_type'],
+        start_point=optimized_data['start_point'],
+        end_point=optimized_data['end_point'],
+        distance_km=optimized_data['distance_km'],
+        estimated_time_min=optimized_data['estimated_time_min'],
+        difficulty=optimized_data['difficulty'],
+        description=optimized_data['description'],
+        status=Route.Status.PUBLISHED,
+        cat_id=optimized_data['cat_id'],
+        waypoints=optimized_data['waypoints'],
+        original_route_id=optimized_data['original_route_id'],
+        is_optimized_copy=True,
+    )
+    
+    try:
+        original_route = Route.objects.get(id=optimized_data['original_route_id'])
+        new_route.tags.set(original_route.tags.all())
+    except Route.DoesNotExist:
+        pass
+    
+    del request.session['optimized_route']
+    
+    messages.success(request, f'✅ Оптимизированный маршрут "{new_route.name}" успешно сохранён!')
+    return redirect('route_detail', route_slug=new_route.slug)
 
 def page_not_found(request, exception):
     return HttpResponseNotFound("""

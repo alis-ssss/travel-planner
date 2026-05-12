@@ -16,7 +16,18 @@ class AddRouteForm(forms.ModelForm):
         label="Теги",
         widget=forms.SelectMultiple(attrs={'class': 'form-multiple'})
     )
-    
+    waypoints_json = forms.CharField(
+        required=False,
+        label="Точки маршрута (JSON)",
+        widget=forms.Textarea(attrs={
+            'class': 'form-textarea',
+            'placeholder': '''[
+  {"order": 1, "name": "Москва", "lat": 55.751244, "lon": 37.618423, "description": "Столица", "stay_time": 120},
+  {"order": 2, "name": "Сергиев Посад", "lat": 56.315278, "lon": 38.134722, "description": "Троице-Сергиева Лавра", "stay_time": 180}
+]'''
+        })
+    )
+
     class Meta:
         model = Route
         fields = ['name', 'slug', 'route_type', 'start_point', 'end_point', 
@@ -47,6 +58,19 @@ class AddRouteForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'cols': 50, 'rows': 10, 'class': 'form-textarea'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
         }
+
+    def save(self, commit=True):
+        route = super().save(commit=False)
+        if self.cleaned_data.get('waypoints_json'):
+            try:
+                import json
+                route.waypoints = json.loads(self.cleaned_data['waypoints_json'])
+            except json.JSONDecodeError:
+                route.waypoints = []
+        if commit:
+            route.save()
+            self.save_m2m()
+        return route
     
     def clean_name(self):
         name = self.cleaned_data['name']
@@ -82,7 +106,6 @@ class AddRouteForm(forms.ModelForm):
         time_min = cleaned_data.get('estimated_time_min')
         
         if distance and time_min:
-            # Средняя скорость должна быть разумной (от 5 до 120 км/ч)
             avg_speed = distance / (time_min / 60)
             if avg_speed < 5:
                 raise ValidationError('Слишком низкая средняя скорость. Проверьте данные.')

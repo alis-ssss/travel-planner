@@ -65,7 +65,31 @@ class Route(models.Model):
     
     objects = models.Manager()
     published = PublishedManager()
+
+    waypoints = models.JSONField(default=list, blank=True, verbose_name="Точки маршрута")
+    original_route = models.ForeignKey(
+        'self', 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        verbose_name="Исходный маршрут"
+    )
+    is_optimized_copy = models.BooleanField(default=False, verbose_name="Оптимизированная копия")
     
+    def get_optimized_waypoints(self):
+        if not self.waypoints:
+            return []
+        optimized = [wp for wp in self.waypoints if wp.get('keep', True)]
+        if len(optimized) < len(self.waypoints):
+            for wp in optimized:
+                wp['optimized'] = True
+        return optimized
+    
+    def get_total_distance_km(self):
+        if not self.waypoints or len(self.waypoints) < 2:
+            return self.distance_km
+        return sum([wp.get('distance_to_next', 0) for wp in self.waypoints[:-1]])
+
     class Meta:
         ordering = ['-time_create']
         indexes = [

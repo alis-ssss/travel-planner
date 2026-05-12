@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title|default:"ТурПлан" }}</title>
     <link type="text/css" href="{% static 'trips/css/styles.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
 </head>
 
 <body>
@@ -44,14 +45,23 @@
 
             <main class="content">
                 {% block content %}
+                {% if messages %}
+                <ul class="messages">
+                    {% for message in messages %}
+                    <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message }}</li>
+                        {% endfor %}
+                </ul>
+                {% endif %}
                 {% endblock %}
             </main>
+
         </div>
 
         <footer>
             <p>© {% now "Y" %} ТурПлан — Ваш персональный помощник в планировании путешествий</p>
         </footer>
     </div>
+    {% block extra_js %}{% endblock %}
 </body>
 
 </html>

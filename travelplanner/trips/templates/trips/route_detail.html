@@ -1,18 +1,111 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block extra_css %}
+<style>
+    #route-map {
+        height: 450px;
+        width: 100%;
+        border-radius: 20px;
+        margin: 20px 0;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1;
+    }
+    .waypoints-list {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+
+    .waypoint-item {
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        gap: 15px;
+        align-items: flex-start;
+    }
+
+    .waypoint-item:last-child {
+        border-bottom: none;
+    }
+
+    .waypoint-number {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        color: white;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .waypoint-content {
+        flex: 1;
+    }
+
+    .waypoint-name {
+        font-weight: 700;
+        font-size: 16px;
+        color: #1e293b;
+    }
+
+    .waypoint-desc {
+        font-size: 13px;
+        color: #64748b;
+        margin-top: 4px;
+    }
+
+    .waypoint-meta {
+        display: flex;
+        gap: 16px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #94a3b8;
+    }
+
+    .optimized-badge {
+        background: #10b981;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        margin-left: 10px;
+    }
+
+    .removed-point {
+        text-decoration: line-through;
+        opacity: 0.6;
+    }
+    .btn-success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+    .optimize-stats {
+        font-size: 14px;
+        background: rgba(255,255,255,0.15);
+        display: inline-block;
+        padding: 6px 16px;
+        border-radius: 30px;
+        margin: 10px 0;
+    }
+    .optimize-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin-top: 16px;
+        flex-wrap: wrap;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 
 <div class="route-detail">
-    {% if route.tags.all %}
-    <div class="tags-breadcrumbs">
-        🏷️ Теги:
-        {% for tag in route.tags.all %}
-            <a href="{{ tag.get_absolute_url }}" class="tag-link">{{ tag.tag }}</a>{% if not forloop.last %}, {% endif %}
-        {% endfor %}
-    </div>
-    {% endif %}
-    
     <h1>{{ route.name }}</h1>
     
     {% if route.photo and route.photo.url %}
@@ -25,6 +118,45 @@
     <div class="optimize-badge">✨ Маршрут оптимизирован!</div>
     {% endif %}
     
+    {% if route.waypoints and route.waypoints|length > 1 %}
+    <div id="route-map"></div>
+    {% else %}
+    <div class="info" style="background: #fef3c7; border-left: 4px solid #f59e0b;">
+        <p>📍 Для отображения карты добавьте точки маршрута с координатами (lat, lon)</p>
+    </div>
+    {% endif %}
+    
+    <!-- Список точек -->
+    {% if route.waypoints %}
+    <div class="waypoints-list">
+        <h3>Маршрут по дням</h3>
+        {% for point in route.waypoints %}
+        <div class="waypoint-item">
+            <div class="waypoint-number">{{ point.order|default:forloop.counter }}</div>
+            <div class="waypoint-content">
+                <div class="waypoint-name">
+                    {{ point.name }}
+                    {% if point.optimized %}
+                    <span class="optimized-badge">оптимизировано</span>
+                    {% endif %}
+                </div>
+                {% if point.description %}
+                <div class="waypoint-desc">{{ point.description }}</div>
+                {% endif %}
+                <div class="waypoint-meta">
+                    {% if point.lat and point.lon %}
+                    <span>📍 {{ point.lat|floatformat:4 }}, {{ point.lon|floatformat:4 }}</span>
+                    {% endif %}
+                    {% if point.stay_time %}
+                    <span>⏱️ Остановка: {{ point.stay_time }} мин</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
     <div class="info">
         <p><strong>🏁 Начало:</strong> {{ route.start_point }}</p>
         <p><strong>🏁 Конец:</strong> {{ route.end_point }}</p>
@@ -32,8 +164,6 @@
         <p><strong>⏱️ Время:</strong> {{ route.estimated_time_min }} мин</p>
         <p><strong>⭐ Сложность:</strong> {{ route.difficulty }}/5</p>
         <p><strong>📂 Категория:</strong> <a href="{{ route.cat.get_absolute_url }}">{{ route.cat.name }}</a></p>
-        <p><strong>📅 Создан:</strong> {{ route.time_create|date:"d.m.Y H:i" }}</p>
-        <p><strong>🔄 Обновлён:</strong> {{ route.time_update|date:"d.m.Y H:i" }}</p>
     </div>
     
     <div class="info">
@@ -42,8 +172,25 @@
     </div>
     
     <div class="optimize-box">
-        <p>🚀 Хотите оптимизировать этот маршрут?</p>
-        <a href="{% url 'optimize_route' route.slug %}" class="btn">Оптимизировать</a>
+        {% if optimized and can_save %}
+            <p>🚀 Маршрут оптимизирован!</p>
+            <p class="optimize-stats">
+                📊 Расстояние: {{ route.distance_km }} км | 
+                ⏱️ Время: {{ route.estimated_time_min }} мин
+            </p>
+            <div class="optimize-actions">
+                <a href="{% url 'save_optimized_route' original_slug=route.slug|cut:'-optimized' %}" class="btn btn-success">💾 Сохранить маршрут</a>
+                <a href="{% url 'route_detail' route_slug=route.slug|cut:'-optimized' %}" class="btn btn-secondary">↺ Вернуться к оригиналу</a>
+            </div>
+        {% elif optimized %}
+            <p>✨ Маршрут оптимизирован!</p>
+            <div class="optimize-actions">
+                <a href="{% url 'route_detail' route_slug=route.slug|cut:'-optimized' %}" class="btn">↺ Вернуться к оригиналу</a>
+            </div>
+        {% else %}
+            <p>🚀 Хотите оптимизировать этот маршрут?</p>
+            <a href="{% url 'optimize_route' route.slug %}" class="btn">✨ Оптимизировать</a>
+        {% endif %}
     </div>
     
     <div class="back-link">
@@ -51,4 +198,95 @@
     </div>
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<!-- Подключение Яндекс.Карт API -->
+<script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU" type="text/javascript"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var waypointsData = {% if route.waypoints %}{{ route.waypoints|safe }}{% else %}[]{% endif %};
+        
+        console.log("Точек маршрута:", waypointsData.length);
+        
+        if (waypointsData.length > 1) {
+            var points = [];
+            waypointsData.forEach(function(point, index) {
+                if (point.lat && point.lon) {
+                    points.push([point.lat, point.lon]);
+                    console.log("Точка " + (index+1) + ": " + point.name + " [" + point.lat + ", " + point.lon + "]");
+                }
+            });
+            
+            if (points.length > 0 && document.getElementById('route-map')) {
+                ymaps.ready(function() {
+                    try {
+                        var map = new ymaps.Map('route-map', {
+                            center: points[0],
+                            zoom: 10,
+                            controls: ['zoomControl', 'fullscreenControl']
+                        });
+                        
+                        var linePoints = points.map(function(p) {
+                            return [p[0], p[1]];
+                        });
+                        
+                        var routeLine = new ymaps.Polyline(
+                            linePoints,
+                            {
+                                balloonContent: 'Маршрут',
+                                strokeColor: '#6366f1',
+                                strokeWidth: 5,
+                                strokeOpacity: 0.8
+                            },
+                            {
+                                draggable: false
+                            }
+                        );
+                        map.geoObjects.add(routeLine);
+                        
+                        waypointsData.forEach(function(point, index) {
+                            if (point.lat && point.lon) {
+                                var balloonContent = '<div style="font-family: sans-serif;">' +
+                                    '<b>' + (point.order || (index+1)) + '. ' + point.name + '</b>' +
+                                    (point.description ? '<br>' + point.description : '') +
+                                    (point.stay_time ? '<br>⏱️ Остановка: ' + point.stay_time + ' мин' : '') +
+                                    '</div>';
+                                
+                                var placemark = new ymaps.Placemark(
+                                    [point.lat, point.lon],
+                                    {
+                                        balloonContent: balloonContent,
+                                        hintContent: point.name
+                                    },
+                                    {
+                                        preset: 'islands#circleIcon',
+                                        iconColor: index === 0 ? '#10b981' : (index === waypointsData.length-1 ? '#ef4444' : '#6366f1')
+                                    }
+                                );
+                                map.geoObjects.add(placemark);
+                            }
+                        });
+                        
+                        if (points.length > 1) {
+                            var bounds = routeLine.geometry.getBounds();
+                            map.setBounds(bounds, {
+                                checkZoomRange: true,
+                                zoomMargin: 30
+                            });
+                        }
+                        
+                        console.log("Яндекс.Карта успешно загружена!");
+                    } catch(e) {
+                        console.error("Ошибка при создании карты:", e);
+                    }
+                });
+            } else {
+                console.log("Нет точек с координатами (lat/lon)");
+            }
+        } else {
+            console.log("Недостаточно точек для отображения карты (нужно >1)");
+        }
+    });
+</script>
 {% endblock %}
